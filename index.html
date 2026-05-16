@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mundial 2026 — Organizador de Viajes</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #0c0e1a;
+  color: #e8eaf0;
+  min-height: 100vh;
+}
+
+/* NAV */
+.nav {
+  background: rgba(255,255,255,0.04);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  padding: 14px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.nav-logo { font-size: 1.1rem; font-weight: 800; color: #FFD700; letter-spacing: 1px; }
+.nav-date { font-size: 0.8rem; color: #6b7590; }
+.nav-tabs { display: flex; gap: 4px; }
+.tab-btn {
+  background: none; border: none; color: #6b7590;
+  padding: 7px 16px; border-radius: 8px; cursor: pointer;
+  font-size: 0.85rem; font-weight: 600; transition: all 0.2s;
+}
+.tab-btn.active { background: rgba(255,215,0,0.12); color: #FFD700; }
+.tab-btn:hover:not(.active) { background: rgba(255,255,255,0.06); color: #c8d0e0; }
+
+/* PAGES */
+.page { display: none; padding: 28px; max-width: 1000px; margin: 0 auto; }
+.page.active { display: block; }
+
+/* FREE DAY */
+.tl-card.free {
+  background: linear-gradient(135deg, rgba(20,184,166,0.1), rgba(6,148,130,0.05));
+  border: 1px dashed rgba(20,184,166,0.3);
+}
+.free .tl-type { color: #2dd4bf; }
+.tl-dot.free { background: #2dd4bf; box-shadow: 0 0 8px rgba(45,212,191,0.4); }
+
+/* PAID BADGE */
+.paid-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(74,222,128,0.12); border: 1px solid rgba(74,222,128,0.3);
+  color: #4ade80; font-size: 0.72rem; font-weight: 700;
+  padding: 2px 9px; border-radius: 6px; margin-top: 6px;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ALERT BANNER */
+.alert-banner {
+  background: linear-gradient(135deg, rgba(239,68,68,0.15), rgba(220,38,38,0.08));
+  border: 1px solid rgba(239,68,68,0.4);
+  border-radius: 14px;
+  padding: 16px 22px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.alert-icon { font-size: 1.8rem; flex-shrink: 0; }
+.alert-text h3 { font-size: 1rem; font-weight: 700; color: #f87171; margin-bottom: 3px; }
+.alert-text p { font-size: 0.83rem; color: #fca5a5; line-height: 1.5; }
+
+/* COUNTDOWN HERO */
+.countdown-hero {
+  background: linear-gradient(135deg, rgba(255,215,0,0.08), rgba(255,140,0,0.04));
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 18px;
+  padding: 28px;
+  text-align: center;
+  margin-bottom: 28px;
+}
+.countdown-label { font-size: 0.8rem; color: #9ba8c0; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+.countdown-event { font-size: 1.2rem; font-weight: 800; color: #fff; margin-bottom: 16px; }
+.countdown-blocks { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+.c-block { text-align: center; min-width: 70px; }
+.c-num {
+  font-size: 2.8rem; font-weight: 900; color: #FFD700;
+  background: rgba(255,215,0,0.1);
+  border: 1px solid rgba(255,215,0,0.25);
+  border-radius: 12px;
+  padding: 8px 14px;
+  display: block;
+  font-variant-numeric: tabular-nums;
+  min-width: 72px;
+}
+.c-unit { font-size: 0.72rem; color: #6b7590; margin-top: 5px; text-transform: uppercase; letter-spacing: 1px; }
+
+/* URGENCY CARDS */
+.urgency-grid { display: flex; flex-direction: column; gap: 12px; margin-bottom: 28px; }
+.urgency-card {
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.urgency-card:hover { transform: translateX(4px); }
+.urgency-card.red {
+  background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(185,28,28,0.06));
+  border: 1px solid rgba(239,68,68,0.35);
+}
+.urgency-card.orange {
+  background: linear-gradient(135deg, rgba(251,146,60,0.1), rgba(194,65,12,0.05));
+  border: 1px solid rgba(251,146,60,0.3);
+}
+.urgency-card.yellow {
+  background: linear-gradient(135deg, rgba(250,204,21,0.08), rgba(161,98,7,0.04));
+  border: 1px solid rgba(250,204,21,0.2);
+}
+.urgency-card.green {
+  background: linear-gradient(135deg, rgba(74,222,128,0.07), rgba(21,128,61,0.04));
+  border: 1px solid rgba(74,222,128,0.18);
+}
+.urgency-card.done {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  opacity: 0.65;
+}
+
+.urgency-stripe {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 14px 0 0 14px;
+}
+.red .urgency-stripe { background: #ef4444; }
+.orange .urgency-stripe { background: #fb923c; }
+.yellow .urgency-stripe { background: #facc15; }
+.green .urgency-stripe { background: #4ade80; }
+.done .urgency-stripe { background: #374151; }
+
+.urgency-icon { font-size: 1.6rem; flex-shrink: 0; margin-top: 2px; }
+.urgency-content { flex: 1; }
+.urgency-top { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; flex-wrap: wrap; }
+.urgency-label {
+  font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px;
+  padding: 2px 8px; border-radius: 5px;
+}
+.red .urgency-label { background: rgba(239,68,68,0.2); color: #f87171; }
+.orange .urgency-label { background: rgba(251,146,60,0.2); color: #fb923c; }
+.yellow .urgency-label { background: rgba(250,204,21,0.15); color: #facc15; }
+.green .urgency-label { background: rgba(74,222,128,0.12); color: #4ade80; }
+.done .urgency-label { background: rgba(255,255,255,0.07); color: #6b7590; }
+
+.urgency-days {
+  font-size: 0.75rem; font-weight: 700; color: #6b7590;
+  margin-left: auto;
+}
+.urgency-title { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.urgency-desc { font-size: 0.82rem; color: #8b96b0; line-height: 1.5; }
+.urgency-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.action-chip {
+  font-size: 0.75rem; padding: 3px 10px; border-radius: 6px;
+  background: rgba(255,255,255,0.07); color: #c8d0e0;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+.check-btn {
+  background: none; border: 2px solid; border-radius: 50%;
+  width: 28px; height: 28px; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; transition: all 0.2s; margin-top: 4px;
+  color: transparent;
+}
+.red .check-btn { border-color: rgba(239,68,68,0.4); }
+.orange .check-btn { border-color: rgba(251,146,60,0.4); }
+.yellow .check-btn { border-color: rgba(250,204,21,0.3); }
+.green .check-btn { border-color: rgba(74,222,128,0.3); }
+.done .check-btn { border-color: #374151; background: #374151; color: #6b7590; }
+.check-btn:hover { transform: scale(1.15); }
+
+/* SUMMARY STATS */
+.stats-row { display: flex; gap: 12px; margin-bottom: 28px; flex-wrap: wrap; }
+.stat-card {
+  flex: 1; min-width: 120px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-num { font-size: 2rem; font-weight: 900; margin-bottom: 2px; }
+.stat-label { font-size: 0.75rem; color: #6b7590; text-transform: uppercase; letter-spacing: 1px; }
+.stat-red .stat-num { color: #f87171; }
+.stat-orange .stat-num { color: #fb923c; }
+.stat-green .stat-num { color: #4ade80; }
+.stat-yellow .stat-num { color: #facc15; }
+
+/* TIMELINE PAGE */
+.timeline-list { display: flex; flex-direction: column; gap: 0; }
+.tl-item {
+  display: flex; gap: 0; align-items: stretch;
+}
+.tl-left {
+  width: 110px; flex-shrink: 0; padding: 0 16px 0 0;
+  text-align: right; padding-top: 18px;
+}
+.tl-date-main { font-size: 0.78rem; font-weight: 700; color: #9ba8c0; }
+.tl-date-day { font-size: 1.1rem; font-weight: 900; color: #fff; }
+.tl-center {
+  width: 32px; flex-shrink: 0;
+  display: flex; flex-direction: column; align-items: center;
+}
+.tl-dot {
+  width: 14px; height: 14px; border-radius: 50%; margin-top: 20px; flex-shrink: 0; z-index: 1;
+}
+.tl-line { flex: 1; width: 2px; background: rgba(255,255,255,0.07); }
+.tl-item:last-child .tl-line { display: none; }
+.tl-right { flex: 1; padding: 12px 0 20px 16px; }
+.tl-card {
+  border-radius: 12px; padding: 14px 18px;
+}
+.tl-card.match {
+  background: rgba(20,35,70,0.6); border: 1px solid rgba(255,215,0,0.15);
+}
+.tl-card.travel-drive {
+  background: rgba(88,28,135,0.2); border: 1px solid rgba(192,132,252,0.15);
+}
+.tl-card.travel-fly {
+  background: rgba(124,45,18,0.2); border: 1px solid rgba(251,146,60,0.2);
+}
+.tl-card.stay {
+  background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07);
+}
+.tl-type { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 5px; }
+.match .tl-type { color: #FFD700; }
+.travel-drive .tl-type { color: #c084fc; }
+.travel-fly .tl-type { color: #fb923c; }
+.stay .tl-type { color: #6b7590; }
+.tl-title { font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+.tl-meta { font-size: 0.8rem; color: #6b7590; line-height: 1.6; }
+.tl-time {
+  display: inline-block; font-size: 0.85rem; font-weight: 700;
+  color: #FFD700; background: rgba(255,215,0,0.1);
+  border: 1px solid rgba(255,215,0,0.2);
+  border-radius: 6px; padding: 2px 10px; margin-top: 5px;
+}
+.tl-dot.match { background: #FFD700; box-shadow: 0 0 8px rgba(255,215,0,0.5); }
+.tl-dot.travel-drive { background: #c084fc; box-shadow: 0 0 8px rgba(192,132,252,0.4); }
+.tl-dot.travel-fly { background: #fb923c; box-shadow: 0 0 8px rgba(251,146,60,0.4); }
+.tl-dot.stay { background: #374151; }
+.tl-dot.arrival { background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,0.4); }
+
+/* BUDGET PAGE */
+.budget-section { margin-bottom: 28px; }
+.section-head { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #6b7590; margin-bottom: 14px; }
+.budget-bars { display: flex; flex-direction: column; gap: 10px; }
+.budget-row { display: flex; align-items: center; gap: 14px; }
+.budget-name { font-size: 0.85rem; color: #c8d0e0; width: 200px; flex-shrink: 0; }
+.budget-bar-wrap { flex: 1; background: rgba(255,255,255,0.06); border-radius: 6px; height: 10px; overflow: hidden; }
+.budget-bar { height: 100%; border-radius: 6px; transition: width 0.8s ease; }
+.budget-amount { font-size: 0.85rem; font-weight: 700; color: #fff; width: 70px; text-align: right; }
+.budget-per { font-size: 0.75rem; color: #6b7590; width: 80px; text-align: right; }
+.total-box {
+  background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,140,0,0.05));
+  border: 1px solid rgba(255,215,0,0.25);
+  border-radius: 14px; padding: 22px 24px;
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+}
+.total-box .t-label { font-size: 0.85rem; color: #9ba8c0; }
+.total-box .t-total { font-size: 2.4rem; font-weight: 900; color: #FFD700; }
+.total-box .t-per { font-size: 1rem; color: #fb923c; font-weight: 700; }
+
+/* Section header */
+.page-title { font-size: 1.5rem; font-weight: 900; color: #fff; margin-bottom: 6px; }
+.page-sub { font-size: 0.85rem; color: #6b7590; margin-bottom: 24px; }
+
+/* Progress bar top */
+.progress-top { margin-bottom: 28px; }
+.progress-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: #6b7590; margin-bottom: 8px; }
+.progress-bar-wrap { background: rgba(255,255,255,0.06); border-radius: 8px; height: 8px; overflow: hidden; }
+.progress-bar { height: 100%; border-radius: 8px; background: linear-gradient(90deg, #4ade80, #22c55e); }
+
+@media (max-width: 600px) {
+  .nav-tabs { display: none; }
+  .tl-left { width: 70px; }
+  .budget-name { width: 130px; font-size: 0.75rem; }
+  .budget-per { display: none; }
+  .stats-row .stat-card { min-width: 80px; }
+  .c-num { font-size: 2rem; min-width: 56px; padding: 6px 10px; }
+}
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="nav-logo">⚽ Mundial 2026</div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showPage('urgencias')">🚨 Urgencias</button>
+    <button class="tab-btn" onclick="showPage('cronograma')">📅 Cronograma</button>
+    <button class="tab-btn" onclick="showPage('presupuesto')">💰 Presupuesto</button>
+  </div>
+  <div class="nav-date" id="nav-date"></div>
+</div>
+
+<!-- ======================== URGENCIAS ======================== -->
+<div class="page active" id="page-urgencias">
+
+  <div style="padding-top:4px">
+    <div class="page-title">Panel de Urgencias</div>
+    <div class="page-sub" id="days-to-trip"></div>
+  </div>
+
+  <!-- Alert banner -->
+  <div class="alert-banner" id="main-alert">
+    <div class="alert-icon">🔥</div>
+    <div class="alert-text">
+      <h3>Atención: El Mundial arranca en 36 días</h3>
+      <p>Los hoteles en ciudades sede se están agotando. Hay cosas que deben reservarse <strong>esta semana</strong> para no quedar sin opciones o pagar precios altísimos.</p>
+    </div>
+  </div>
+
+  <!-- Countdown -->
+  <div class="countdown-hero">
+    <div class="countdown-label">Próximo evento del viaje</div>
+    <div class="countdown-event">🚐 Viaje Washington D.C. → Filadelfia</div>
+    <div class="countdown-blocks">
+      <div class="c-block">
+        <span class="c-num" id="c-days">00</span>
+        <div class="c-unit">Días</div>
+      </div>
+      <div class="c-block">
+        <span class="c-num" id="c-hours">00</span>
+        <div class="c-unit">Horas</div>
+      </div>
+      <div class="c-block">
+        <span class="c-num" id="c-mins">00</span>
+        <div class="c-unit">Minutos</div>
+      </div>
+      <div class="c-block">
+        <span class="c-num" id="c-secs">00</span>
+        <div class="c-unit">Segundos</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card stat-red">
+      <div class="stat-num" id="stat-red">0</div>
+      <div class="stat-label">Urgente ahora</div>
+    </div>
+    <div class="stat-card stat-orange">
+      <div class="stat-num" id="stat-orange">0</div>
+      <div class="stat-label">Esta semana</div>
+    </div>
+    <div class="stat-card stat-yellow">
+      <div class="stat-num" id="stat-yellow">0</div>
+      <div class="stat-label">Próximas 2 sem.</div>
+    </div>
+    <div class="stat-card stat-green">
+      <div class="stat-num" id="stat-done">0</div>
+      <div class="stat-label">Completadas</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-top">
+    <div class="progress-label">
+      <span>Tareas completadas</span>
+      <span id="progress-pct">0%</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Urgency cards -->
+  <div class="urgency-grid" id="urgency-list"></div>
+
+</div>
+
+<!-- ======================== CRONOGRAMA ======================== -->
+<div class="page" id="page-cronograma">
+  <div class="page-title">Cronograma de Viaje</div>
+  <div class="page-sub">Junio – Julio 2026 · Base: Washington D.C. · 6 personas · Minivan alquilada</div>
+
+  <div class="timeline-list">
+
+    <!-- Llegada -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">20</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot arrival"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card stay">
+          <div class="tl-type">🛬 Llegada</div>
+          <div class="tl-title">Llegada a Washington D.C.</div>
+          <div class="tl-meta">Aeropuerto Internacional · Retiro de la minivan alquilada<br>Base central de hospedaje</div>
+          <div class="tl-time">4:00 AM</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Viaje PHI -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">21</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot travel-drive"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card travel-drive">
+          <div class="tl-type">🚐 Minivan · 225 km · ~3 horas</div>
+          <div class="tl-title">Washington D.C. → Filadelfia</div>
+          <div class="tl-meta">Salir temprano para llegar con tiempo. Usar transporte público al estadio.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 1 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">22</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Fase de Grupos (Grupo I)</div>
+          <div class="tl-title">🇫🇷 Francia vs Irak 🇮🇶</div>
+          <div class="tl-meta">📍 Lincoln Financial Field · Filadelfia, PA</div>
+          <div class="tl-time">⏰ 5:00 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Día libre Jun 23 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">23</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot free"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card free">
+          <div class="tl-type">🌴 Día Libre — Filadelfia</div>
+          <div class="tl-title">Explorar Filadelfia</div>
+          <div class="tl-meta">Liberty Bell · Independence Hall · Reading Terminal Market · South Street. Sin presión — el siguiente viaje es el 24.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Viaje NJ -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">24</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot travel-drive"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card travel-drive">
+          <div class="tl-type">🚐 Minivan · 370 km · ~4h 30min</div>
+          <div class="tl-title">Filadelfia → New Jersey</div>
+          <div class="tl-meta">Salir la mañana del 24. MetLife Stadium área de East Rutherford.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 2 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">25</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Fase de Grupos (Grupo E)</div>
+          <div class="tl-title">🇪🇨 Ecuador vs Alemania 🇩🇪</div>
+          <div class="tl-meta">📍 MetLife Stadium · East Rutherford, NJ</div>
+          <div class="tl-time">⏰ 4:00 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regreso PHI -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">26</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot travel-drive"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card travel-drive">
+          <div class="tl-type">🚐 Minivan · ~2 horas</div>
+          <div class="tl-title">New Jersey → Filadelfia</div>
+          <div class="tl-meta">Regreso para el partido del 27. Tarde libre en Philly.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 3 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">27</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Fase de Grupos (Grupo D)</div>
+          <div class="tl-title">🇭🇷 Croacia vs Ghana 🇬🇭</div>
+          <div class="tl-meta">📍 Lincoln Financial Field · Filadelfia, PA</div>
+          <div class="tl-time">⏰ 5:00 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jun 28 libre / regreso DC -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">28</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot free"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card free">
+          <div class="tl-type">🌴 Día Libre + Regreso a D.C.</div>
+          <div class="tl-title">Filadelfia → Washington D.C. (tarde)</div>
+          <div class="tl-meta">Mañana libre en Philly. Conducir de regreso a DC en la tarde (~2.5h). Dejar la minivan. Vuelo a Boston es el 29 temprano.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vuelo DCA→BOS (PAGADO) -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">29</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot travel-fly"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card travel-fly">
+          <div class="tl-type">✈️ Vuelo AA4691 · DCA → BOS · 1h 41min · Sin escalas ✅ PAGADO</div>
+          <div class="tl-title">Washington D.C. → Boston</div>
+          <div class="tl-meta">Sale DCA: <strong>9:35 AM ET</strong> · Llega BOS: <strong>11:16 AM ET</strong><br>E75-Embraer 175 · Operado por Republic Airways · $505/persona</div>
+          <div class="paid-badge">✅ Boleto Pagado — $2,523.50 total</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 4 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">29</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Ronda de 32 (Partido 74)</div>
+          <div class="tl-title">1° Grupo E vs Mejor 3° (A/B/C/D/F)</div>
+          <div class="tl-meta">📍 Gillette Stadium · Foxborough (Boston), MA<br>Llegan 11:16 AM · 5 horas de margen ✅</div>
+          <div class="tl-time">⏰ 4:30 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vuelo nocturno BOS→DFW (29 jun noche) -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">29</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot travel-fly"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card travel-fly" style="border-color:rgba(239,68,68,0.4)">
+          <div class="tl-type" style="color:#f87171">🚨 CAMBIAR VUELO · BOS → DFW · ~4h</div>
+          <div class="tl-title">Boston → Dallas (vuelo nocturno del 29)</div>
+          <div class="tl-meta">El vuelo AA701 del 30 jun (8:01 AM) llega a DFW a las <strong>11:24 AM CT</strong> y el partido es al mediodía — no alcanza. <br>Tomar vuelo nocturno del <strong>29 jun (~8–9 PM)</strong> para llegar a Dallas esa noche y ir tranquilos al partido el 30.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 5 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Junio</div>
+        <div class="tl-date-day">30</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Ronda de 32 (Partido 78)</div>
+          <div class="tl-title">2° Grupo E vs 2° Grupo I</div>
+          <div class="tl-meta">📍 AT&T Stadium · Arlington (Dallas), TX<br>Si llegaron noche del 29 → tienen la mañana libre ✅</div>
+          <div class="tl-time">⏰ 12:00 PM CT / 1:00 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Día libre Jul 1 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Julio</div>
+        <div class="tl-date-day">1</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot free"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card free">
+          <div class="tl-type">🌴 Día Libre — Dallas</div>
+          <div class="tl-title">Explorar Dallas / Fort Worth</div>
+          <div class="tl-meta">Sixth Floor Museum · Deep Ellum · Fort Worth Stockyards · Six Flags · Mercados. Descanso entre partidos.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Día libre Jul 2 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Julio</div>
+        <div class="tl-date-day">2</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot free"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card free">
+          <div class="tl-type">🌴 Día Libre — Dallas</div>
+          <div class="tl-title">Día libre antes del partido</div>
+          <div class="tl-meta">Relajarse antes del partido del 3 jul. Zona de restaurantes en Uptown Dallas. Preparar equipaje para el vuelo del 4.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 6 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Julio</div>
+        <div class="tl-date-day">3</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Ronda de 32 (Partido 88)</div>
+          <div class="tl-title">2° Grupo D vs 2° Grupo G</div>
+          <div class="tl-meta">📍 AT&T Stadium · Arlington (Dallas), TX</div>
+          <div class="tl-time">⏰ 1:00 PM CT / 2:00 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vuelo DFW→PHL -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Julio</div>
+        <div class="tl-date-day">4</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot travel-fly"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card travel-fly">
+          <div class="tl-type">✈️ Vuelo AA415 · DFW → PHL · 3h 22min · Sin escalas ✅ PAGADO</div>
+          <div class="tl-title">Dallas → Filadelfia</div>
+          <div class="tl-meta">Sale DFW: <strong>7:30 AM CT</strong> · Llega PHL: <strong>11:52 AM ET</strong><br>Airbus A321 · $505/persona · 5h de margen antes del partido ✅</div>
+          <div class="paid-badge">✅ Boleto Pagado — $2,523.50 total reserva AA</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Partido 7 -->
+    <div class="tl-item">
+      <div class="tl-left">
+        <div class="tl-date-main">Julio</div>
+        <div class="tl-date-day">4</div>
+      </div>
+      <div class="tl-center"><div class="tl-dot match"></div><div class="tl-line"></div></div>
+      <div class="tl-right">
+        <div class="tl-card match">
+          <div class="tl-type">⚽ Partido · Octavos de Final 🇺🇸 Día de Independencia</div>
+          <div class="tl-title">Ganador P74 vs Ganador P77</div>
+          <div class="tl-meta">📍 Lincoln Financial Field · Filadelfia, PA</div>
+          <div class="tl-time">⏰ 5:00 PM ET</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ======================== PRESUPUESTO ======================== -->
+<div class="page" id="page-presupuesto">
+  <div class="page-title">Presupuesto del Viaje</div>
+  <div class="page-sub">6 personas · Estimación para Junio–Julio 2026</div>
+
+  <div class="budget-section">
+    <div class="section-head">Desglose por categoría</div>
+    <div class="budget-bars">
+      <div class="budget-row">
+        <div class="budget-name">🏨 Hoteles / Airbnb</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" style="width:40.7%;background:linear-gradient(90deg,#6366f1,#818cf8)"></div></div>
+        <div class="budget-amount">$5,400</div>
+        <div class="budget-per">$900 c/u</div>
+      </div>
+      <div class="budget-row">
+        <div class="budget-name">✈️ Vuelos internos</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" style="width:18.1%;background:linear-gradient(90deg,#f97316,#fb923c)"></div></div>
+        <div class="budget-amount">$2,400</div>
+        <div class="budget-per">$400 c/u</div>
+      </div>
+      <div class="budget-row">
+        <div class="budget-name">🍔 Comida</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" style="width:16.3%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div>
+        <div class="budget-amount">$2,160</div>
+        <div class="budget-per">$360 c/u</div>
+      </div>
+      <div class="budget-row">
+        <div class="budget-name">🚐 Minivan (12 días)</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" style="width:16.6%;background:linear-gradient(90deg,#8b5cf6,#a78bfa)"></div></div>
+        <div class="budget-amount">$2,200</div>
+        <div class="budget-per">$367 c/u</div>
+      </div>
+      <div class="budget-row">
+        <div class="budget-name">🚗 Extras / Uber / Park</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" style="width:4.5%;background:linear-gradient(90deg,#64748b,#94a3b8)"></div></div>
+        <div class="budget-amount">$600</div>
+        <div class="budget-per">$100 c/u</div>
+      </div>
+      <div class="budget-row">
+        <div class="budget-name">⛽ Gasolina y peajes</div>
+        <div class="budget-bar-wrap"><div class="budget-bar" style="width:3.8%;background:linear-gradient(90deg,#eab308,#facc15)"></div></div>
+        <div class="budget-amount">$500</div>
+        <div class="budget-per">$83 c/u</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="total-box">
+    <div>
+      <div class="t-label">Total estimado · 6 personas</div>
+      <div class="t-total">$13,260</div>
+    </div>
+    <div style="text-align:right">
+      <div class="t-label">Por persona</div>
+      <div class="t-per">$2,210</div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:18px 20px">
+    <div class="section-head" style="margin-bottom:10px">Consejos para ahorrar</div>
+    <div style="font-size:0.83rem;color:#8b96b0;line-height:1.9">
+      💡 Compartir Airbnb entre 6 puede reducir el costo de hospedaje hasta un 40%<br>
+      💡 En Filadelfia y Boston usar metro/tren al estadio — evita parqueadero<br>
+      💡 Para Dallas, volar es más barato y rápido que conducir 2,100 km<br>
+      💡 Reservar vuelos internos con 6–8 semanas de anticipación
+    </div>
+  </div>
+</div>
+
+<script>
+// ---- DATA ----
+const tasks = [
+  {
+    id: 'vuelos',
+    urgency: 'red',
+    icon: '⚠️',
+    label: 'CAMBIAR VUELO',
+    title: 'Vuelo BOS→DFW del 30 jun llega TARDE al partido',
+    desc: 'El vuelo AA701 aterriza en DFW a las 11:24 AM CT. El partido empieza a las 12:00 PM CT. AT&T Stadium está 25–30 min de DFW. Es imposible llegar a tiempo. Opciones: (A) volar la noche del 29 jun después del partido (~8–9 PM), o (B) buscar vuelo el 30 jun que llegue antes de las 9:30 AM CT.',
+    actions: ['❌ Descartar AA701 (BOS 8:01→DFW 11:24 del 30 jun)', '✅ Opción A: Volar BOS→DFW noche del 29 jun (después del partido)', '✅ Opción B: Buscar vuelo 30 jun que llegue antes de 9:30 AM CT'],
+    daysTarget: 2
+  },
+  {
+    id: 'vuelo-dca-bos',
+    urgency: 'green',
+    icon: '✅',
+    label: 'CONFIRMAR',
+    title: 'Vuelo DCA→BOS (29 jun) — Timing OK',
+    desc: 'AA4691: Sale DCA 9:35 AM, llega BOS 11:16 AM. Partido en Gillette Stadium a las 4:30 PM ET. Tienen 5+ horas de margen. Este vuelo está bien. $505/persona · $2,523.50 total · Económica Básica (no reembolsable).',
+    actions: ['✅ DCA 9:35 AM → BOS 11:16 AM · AA4691 · 29 jun', 'Revisar si incluye equipaje (Económica Básica usualmente no)'],
+    daysTarget: 3
+  },
+  {
+    id: 'vuelo-dfwphl',
+    urgency: 'green',
+    icon: '✅',
+    label: 'CONFIRMADO',
+    title: 'Vuelo DFW→PHL (4 jul) — Timing perfecto',
+    desc: 'AA415: Sale DFW 7:30 AM CT, llega PHL 11:52 AM ET. Partido en Filadelfia a las 5:00 PM ET. Tienen más de 5 horas de margen. Airbus A321, sin escalas.',
+    actions: ['✅ DFW 7:30 AM → PHL 11:52 AM · AA415 · 4 jul', 'Llegan a PHL con 5h antes del partido'],
+    daysTarget: 3
+  },
+  {
+    id: 'dallas',
+    urgency: 'red',
+    icon: '🏨',
+    label: 'URGENTE',
+    title: 'Airbnb en Dallas (30 jun – 4 jul)',
+    desc: '3–4 noches en Arlington/Dallas para 6 personas. AT&T Stadium está en Arlington. Es la semana más cara de la región por el Mundial.',
+    actions: ['Buscar en Airbnb área Arlington TX', '4 noches: 30 jun – 4 jul'],
+    daysTarget: 7
+  },
+  {
+    id: 'minivan',
+    urgency: 'red',
+    icon: '🚐',
+    label: 'URGENTE',
+    title: 'Confirmar alquiler de minivan',
+    desc: 'La minivan se necesita desde la llegada (20 jun) hasta al menos el 30 jun en Boston. Asegurarse de que permita One-Way si se devuelve en otro punto.',
+    actions: ['Verificar reserva existente', 'Confirmar pick-up aeropuerto DC', 'Preguntar política one-way'],
+    daysTarget: 5
+  },
+  {
+    id: 'hotel-phi1',
+    urgency: 'orange',
+    icon: '🏨',
+    label: 'ESTA SEMANA',
+    title: 'Hospedaje en Filadelfia (21–24 jun)',
+    desc: 'Para los partidos del 22 y 27 jun. Filadelfia es sede repetida — mucha demanda. Buscar cerca del Lincoln Financial Field o con acceso al metro.',
+    actions: ['3 noches: 21–24 jun', 'Zona: South Philly o City Center'],
+    daysTarget: 14
+  },
+  {
+    id: 'hotel-nj',
+    urgency: 'orange',
+    icon: '🏨',
+    label: 'ESTA SEMANA',
+    title: 'Hospedaje cerca de MetLife (24–26 jun)',
+    desc: 'Para el partido del 25 jun en New Jersey. El área de Secaucus/East Rutherford se llena con semanas de anticipación durante el Mundial.',
+    actions: ['2 noches: 24–26 jun', 'Zona: Secaucus o East Rutherford, NJ'],
+    daysTarget: 14
+  },
+  {
+    id: 'hotel-bos',
+    urgency: 'orange',
+    icon: '🏨',
+    label: 'ESTA SEMANA',
+    title: 'Hospedaje en Boston / Foxborough (28–30 jun)',
+    desc: 'Para el partido del 29 jun. Gillette Stadium está en Foxborough (40 min de Boston). Buscar zona entre ambas ciudades.',
+    actions: ['2 noches: 28–30 jun', 'Zona: Foxborough o Attleboro'],
+    daysTarget: 14
+  },
+  {
+    id: 'hotel-phi2',
+    urgency: 'yellow',
+    icon: '🏨',
+    label: 'PRÓXIMAMENTE',
+    title: 'Hospedaje en Filadelfia (4 jul)',
+    desc: 'Para el partido de octavos el 4 de julio. Solo 1 noche, pero el Día de la Independencia llena los hoteles.',
+    actions: ['1 noche: 4 jul', 'Zona: South Philly'],
+    daysTarget: 21
+  },
+  {
+    id: 'gasolina',
+    urgency: 'yellow',
+    icon: '💳',
+    label: 'PRÓXIMAMENTE',
+    title: 'Definir tarjeta / efectivo para viaje',
+    desc: 'Peajes en la costa este se pagan con E-ZPass o tarjeta. Conviene tener una tarjeta sin comisión internacional y efectivo para emergencias.',
+    actions: ['Verificar E-ZPass o tarjeta', 'Distribuir gastos gasolina entre 6'],
+    daysTarget: 30
+  },
+  {
+    id: 'seguro',
+    urgency: 'green',
+    icon: '🛡️',
+    label: 'CON TIEMPO',
+    title: 'Seguro de viaje internacional',
+    desc: 'Recomendado para cubrir cancelaciones, emergencias médicas y pérdida de equipaje durante todo el período del viaje.',
+    actions: ['Cotizar seguro grupal', 'Comparar coberturas'],
+    daysTarget: 45
+  },
+];
+
+// ---- STATE ----
+let done = new Set(JSON.parse(localStorage.getItem('mw26_done') || '[]'));
+
+function saveDone() {
+  localStorage.setItem('mw26_done', JSON.stringify([...done]));
+}
+
+// ---- RENDER URGENCIAS ----
+function renderUrgencias() {
+  const list = document.getElementById('urgency-list');
+  // Sort: done at bottom, else by urgency
+  const order = { red:0, orange:1, yellow:2, green:3 };
+  const sorted = [...tasks].sort((a,b) => {
+    const ad = done.has(a.id), bd = done.has(b.id);
+    if(ad !== bd) return ad ? 1 : -1;
+    return order[a.urgency] - order[b.urgency];
+  });
+
+  list.innerHTML = '';
+  sorted.forEach(t => {
+    const isDone = done.has(t.id);
+    const cls = isDone ? 'done' : t.urgency;
+    const card = document.createElement('div');
+    card.className = `urgency-card ${cls}`;
+    card.innerHTML = `
+      <div class="urgency-stripe"></div>
+      <div class="urgency-icon">${isDone ? '✅' : t.icon}</div>
+      <div class="urgency-content">
+        <div class="urgency-top">
+          <span class="urgency-label">${isDone ? 'LISTO' : t.label}</span>
+          ${!isDone ? `<span class="urgency-days">↑ Reservar dentro de ${t.daysTarget} días</span>` : ''}
+        </div>
+        <div class="urgency-title" style="${isDone ? 'text-decoration:line-through;color:#6b7590' : ''}">${t.title}</div>
+        <div class="urgency-desc">${isDone ? '' : t.desc}</div>
+        ${!isDone && t.actions ? `<div class="urgency-actions">${t.actions.map(a=>`<span class="action-chip">→ ${a}</span>`).join('')}</div>` : ''}
+      </div>
+      <button class="check-btn" onclick="toggleDone('${t.id}')" title="${isDone ? 'Desmarcar' : 'Marcar como listo'}">
+        ${isDone ? '✓' : ''}
+      </button>
+    `;
+    list.appendChild(card);
+  });
+
+  // Stats
+  const counts = { red:0, orange:0, yellow:0, green:0, done:0 };
+  tasks.forEach(t => {
+    if(done.has(t.id)) counts.done++;
+    else counts[t.urgency]++;
+  });
+  document.getElementById('stat-red').textContent = counts.red;
+  document.getElementById('stat-orange').textContent = counts.orange;
+  document.getElementById('stat-yellow').textContent = counts.yellow;
+  document.getElementById('stat-done').textContent = counts.done;
+
+  const pct = Math.round((counts.done / tasks.length) * 100);
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-bar').style.width = pct + '%';
+}
+
+function toggleDone(id) {
+  if(done.has(id)) done.delete(id); else done.add(id);
+  saveDone();
+  renderUrgencias();
+}
+
+// ---- COUNTDOWN ----
+const target = new Date('2026-06-21T06:00:00-04:00'); // 6am ET June 21
+function updateCountdown() {
+  const now = new Date();
+  const diff = target - now;
+  if(diff <= 0) {
+    ['c-days','c-hours','c-mins','c-secs'].forEach(id => document.getElementById(id).textContent = '00');
+    return;
+  }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('c-days').textContent = String(d).padStart(2,'0');
+  document.getElementById('c-hours').textContent = String(h).padStart(2,'0');
+  document.getElementById('c-mins').textContent = String(m).padStart(2,'0');
+  document.getElementById('c-secs').textContent = String(s).padStart(2,'0');
+}
+
+// ---- DATE ----
+function updateDate() {
+  const now = new Date();
+  document.getElementById('nav-date').textContent = now.toLocaleDateString('es-ES', {day:'numeric',month:'long',year:'numeric'});
+  const daysLeft = Math.ceil((target - now) / 86400000);
+  document.getElementById('days-to-trip').textContent = `Hoy es ${now.toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · El viaje comienza en ${daysLeft} días`;
+}
+
+// ---- TABS ----
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ---- INIT ----
+// Pre-mark paid flights as done on first load
+if (!localStorage.getItem('mw26_done')) {
+  done = new Set(['vuelo-dca-bos', 'vuelo-dfwphl']);
+  saveDone();
+}
+updateDate();
+updateCountdown();
+setInterval(updateCountdown, 1000);
+renderUrgencias();
+</script>
+</body>
+</html>
